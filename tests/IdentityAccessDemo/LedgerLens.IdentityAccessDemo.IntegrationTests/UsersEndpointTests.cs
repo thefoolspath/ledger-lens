@@ -8,6 +8,8 @@ using LedgerLens.IdentityAccessDemo.Application.Features.Users.Create;
 using LedgerLens.IdentityAccessDemo.Application.Features.Users.GetOne;
 using LedgerLens.IdentityAccessDemo.Api;
 using LedgerLens.IdentityAccessDemo.Domain;
+using LedgerLens.IdentityAccessDemo.Infrastructure;
+using LedgerLens.ServiceDefaults;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -22,6 +24,23 @@ namespace LedgerLens.IdentityAccessDemo.IntegrationTests;
 
 public sealed class UsersEndpointTests
 {
+    [Fact]
+    public async Task Create_conflict_uses_shared_published_snapshot_before_seeded_local_text()
+    {
+        await using var factory = CreateFactory(new RequestIdConflictStore());
+        factory.Services.GetRequiredService<PublishedErrorMessageCache>().Replace([
+            new("identity_demo.users.Error.request_id_conflict", "en-US", "Published conflict",
+                "The published catalog message is active.", 2),
+        ], 2);
+        using var client = factory.CreateClient();
+        using var response = await client.PostAsJsonAsync("/v1/users/create",
+            new { requestId = Guid.CreateVersion7(), email = "synthetic@example.test", displayName = "Synthetic User" });
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        Assert.Equal("identity_demo.users.Error.request_id_conflict", body.RootElement.GetProperty("code").GetString());
+        Assert.Equal("Published conflict", body.RootElement.GetProperty("title").GetString());
+    }
+
     [Fact]
     public async Task Create_and_get_one_use_shared_contract_with_service_local_location()
     {
@@ -58,7 +77,7 @@ public sealed class UsersEndpointTests
         Assert.Equal(HttpStatusCode.BadRequest, invalid.StatusCode);
         Assert.Equal("application/problem+json", invalid.Content.Headers.ContentType?.MediaType);
         using var invalidBody = JsonDocument.Parse(await invalid.Content.ReadAsStringAsync());
-        Assert.Equal("common.validation.invalid_request", invalidBody.RootElement.GetProperty("code").GetString());
+        Assert.Equal("identity_demo.Error.invalid_request", invalidBody.RootElement.GetProperty("code").GetString());
 
         using var created = await client.PostAsJsonAsync("/v1/users/create",
             new { requestId = Guid.CreateVersion7(), email = "synthetic@example.test", displayName = "Synthetic User" });
@@ -68,13 +87,12 @@ public sealed class UsersEndpointTests
         Assert.Equal(HttpStatusCode.Conflict, conflict.StatusCode);
         Assert.Equal("application/problem+json", conflict.Content.Headers.ContentType?.MediaType);
         using var conflictBody = JsonDocument.Parse(await conflict.Content.ReadAsStringAsync());
-        Assert.Equal("identity_demo.users.email_already_exists",
-            conflictBody.RootElement.GetProperty("code").GetString());
+        Assert.Equal("identity_demo.users.Error.email_already_exists", conflictBody.RootElement.GetProperty("code").GetString());
 
         using var missing = await client.GetAsync($"/v1/users/get-one/{Guid.CreateVersion7()}");
         Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
         using var missingBody = JsonDocument.Parse(await missing.Content.ReadAsStringAsync());
-        Assert.Equal("common.resource.not_found", missingBody.RootElement.GetProperty("code").GetString());
+        Assert.Equal("identity_demo.users.Error.not_found", missingBody.RootElement.GetProperty("code").GetString());
         Assert.DoesNotContain(logger.Entries, entry => entry.Level == LogLevel.Error);
     }
 
@@ -88,8 +106,7 @@ public sealed class UsersEndpointTests
 
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
         using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
-        Assert.Equal("identity_demo.users.request_id_conflict",
-            body.RootElement.GetProperty("code").GetString());
+        Assert.Equal("identity_demo.users.Error.request_id_conflict", body.RootElement.GetProperty("code").GetString());
     }
 
     [Fact]
@@ -133,6 +150,41 @@ public sealed class UsersEndpointTests
     }
 
     [Fact]
+    public async Task Catalog_resolves_numbered_values_and_keeps_code_on_missing_message()
+    {
+        await using var factory = CreateFactory(new MemoryStore());
+        using var client = factory.CreateClient();
+        using var response = await client.PostAsJsonAsync("/v1/error-messages/get-one",
+            new { code = "identity_demo.users.Error.example", values = new[] { "Synthetic User", "2" } });
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        Assert.Equal("User Synthetic User has 2 pending requests.",
+            body.RootElement.GetProperty("data").GetProperty("detail").GetString());
+
+        using var missing = await client.PostAsJsonAsync("/v1/error-messages/get-one",
+            new { code = "identity_demo.users.Error.unknown", values = Array.Empty<string>() });
+        Assert.Equal(HttpStatusCode.OK, missing.StatusCode);
+        using var missingBody = JsonDocument.Parse(await missing.Content.ReadAsStringAsync());
+        Assert.Equal("identity_demo.users.Error.unknown",
+            missingBody.RootElement.GetProperty("data").GetProperty("code").GetString());
+        Assert.Equal("Message not found in DB.",
+            missingBody.RootElement.GetProperty("data").GetProperty("detail").GetString());
+    }
+
+    [Fact]
+    public async Task Catalog_database_failure_keeps_original_conflict_status_and_code()
+    {
+        await using var factory = CreateFactory(new RequestIdConflictStore(), messages: new ThrowingMessageStore());
+        using var client = factory.CreateClient();
+        using var response = await client.PostAsJsonAsync("/v1/users/create",
+            new { requestId = Guid.CreateVersion7(), email = "synthetic@example.test", displayName = "Synthetic User" });
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        Assert.Equal("identity_demo.users.Error.request_id_conflict", body.RootElement.GetProperty("code").GetString());
+        Assert.Equal("Message not found in DB.", body.RootElement.GetProperty("detail").GetString());
+    }
+
+    [Fact]
     public async Task Malformed_json_returns_safe_validation_problem()
     {
         using var logger = new CaptureLoggerProvider();
@@ -144,7 +196,7 @@ public sealed class UsersEndpointTests
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
         using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
-        Assert.Equal("common.validation.invalid_request", body.RootElement.GetProperty("code").GetString());
+        Assert.Equal("identity_demo.Error.invalid_request", body.RootElement.GetProperty("code").GetString());
         Assert.True(body.RootElement.GetProperty("errors").TryGetProperty("request", out _));
         Assert.False(body.RootElement.GetProperty("detail").GetString()?.Contains("JSON", StringComparison.OrdinalIgnoreCase));
         Assert.DoesNotContain(logger.Entries, entry => entry.Level == LogLevel.Error);
@@ -163,7 +215,7 @@ public sealed class UsersEndpointTests
         Assert.DoesNotContain("sensitive exception detail", body, StringComparison.Ordinal);
         Assert.DoesNotContain("secret-like marker", body, StringComparison.Ordinal);
         using var problem = JsonDocument.Parse(body);
-        Assert.Equal("common.internal.unexpected", problem.RootElement.GetProperty("code").GetString());
+        Assert.Equal("identity_demo.Error.unexpected", problem.RootElement.GetProperty("code").GetString());
         Assert.Equal(response.Headers.GetValues("X-Correlation-ID").Single(),
             problem.RootElement.GetProperty("correlationId").GetString());
         Assert.False(string.IsNullOrWhiteSpace(problem.RootElement.GetProperty("traceId").GetString()));
@@ -201,7 +253,7 @@ public sealed class UsersEndpointTests
 
         Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
         using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
-        Assert.Equal("common.internal.unexpected", body.RootElement.GetProperty("code").GetString());
+        Assert.Equal("identity_demo.Error.unexpected", body.RootElement.GetProperty("code").GetString());
     }
 
     [Fact]
@@ -216,7 +268,7 @@ public sealed class UsersEndpointTests
         cancellation.Cancel();
         context.RequestAborted = cancellation.Token;
         var handler = new UnexpectedIdentityExceptionHandler(
-            loggerFactory.CreateLogger<UnexpectedIdentityExceptionHandler>(), null!);
+            loggerFactory.CreateLogger<UnexpectedIdentityExceptionHandler>());
 
         Assert.True(await handler.TryHandleAsync(context, new InvalidOperationException("raw marker"), cancellation.Token));
         var error = Assert.Single(provider.Entries, entry => entry.Level == LogLevel.Error);
@@ -235,7 +287,7 @@ public sealed class UsersEndpointTests
 
         Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
         using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
-        Assert.Equal("common.internal.unexpected", body.RootElement.GetProperty("code").GetString());
+        Assert.Equal("identity_demo.Error.unexpected", body.RootElement.GetProperty("code").GetString());
     }
 
     [Fact]
@@ -249,7 +301,7 @@ public sealed class UsersEndpointTests
         context.RequestAborted = cancellation.Token;
         context.Response.Body = new MemoryStream();
         var handler = new UnexpectedIdentityExceptionHandler(
-            loggerFactory.CreateLogger<UnexpectedIdentityExceptionHandler>(), null!);
+            loggerFactory.CreateLogger<UnexpectedIdentityExceptionHandler>());
 
         Assert.True(await handler.TryHandleAsync(context, new OperationCanceledException(), cancellation.Token));
         Assert.Equal(499, context.Response.StatusCode);
@@ -258,6 +310,7 @@ public sealed class UsersEndpointTests
     }
 
     private static WebApplicationFactory<Program> CreateFactory(object store, ILoggerProvider? provider = null,
+        IErrorMessageStore? messages = null,
         ICommandHandler<UsersCreateCommand, UsersCreateResult>? createHandler = null) =>
         new WebApplicationFactory<Program>().WithWebHostBuilder(webHost =>
         {
@@ -272,6 +325,8 @@ public sealed class UsersEndpointTests
             {
                 services.RemoveAll<IUsersCreateStore>();
                 services.RemoveAll<IUsersGetOneStore>();
+                services.RemoveAll<IErrorMessageStore>();
+                services.AddSingleton<IErrorMessageStore>(messages ?? new TestMessageStore());
                 if (createHandler is not null)
                 {
                     services.RemoveAll<ICommandHandler<UsersCreateCommand, UsersCreateResult>>();
@@ -289,6 +344,31 @@ public sealed class UsersEndpointTests
             });
         });
 
+    private sealed class TestMessageStore : IErrorMessageStore
+    {
+        public Task<ErrorMessageTemplate?> GetAsync(string code, string culture, CancellationToken cancellationToken)
+        {
+            var text = (code, culture) switch
+            {
+                ("identity_demo.users.Error.email_already_exists", "en-US") => ("Email already exists", "A demo user with this email already exists."),
+                ("identity_demo.users.Error.request_id_conflict", "en-US") => ("Request ID conflict", "This request ID was used with different user details."),
+                ("identity_demo.users.Error.request_id_conflict", "th-TH") => ("รหัสคำขอขัดแย้ง", "รหัสคำขอนี้เคยใช้กับข้อมูลผู้ใช้อื่น"),
+                ("identity_demo.users.Error.not_found", "en-US") => ("User not found", "The demo user was not found."),
+                ("identity_demo.Error.invalid_request", "en-US") => ("Invalid request", "The request is invalid."),
+                ("identity_demo.Error.unexpected", "en-US") => ("Unexpected failure", "The request could not be completed."),
+                ("identity_demo.users.Error.example", "en-US") => ("Example {0}", "User {0} has {1} pending requests."),
+                _ => ((string?)null, (string?)null),
+            };
+            return Task.FromResult(text.Item1 is null ? null : new ErrorMessageTemplate(code, culture, text.Item1, text.Item2!));
+        }
+    }
+
+    private sealed class ThrowingMessageStore : IErrorMessageStore
+    {
+        public Task<ErrorMessageTemplate?> GetAsync(string code, string culture, CancellationToken cancellationToken) =>
+            throw new InvalidOperationException("synthetic secret in database exception");
+    }
+
     private sealed class MemoryStore : IUsersCreateStore, IUsersGetOneStore
     {
         private readonly Dictionary<Guid, User> users = [];
@@ -296,7 +376,7 @@ public sealed class UsersEndpointTests
         public Task<UsersCreateStoreResult> UsersCreateAsync(User user, Guid requestId, CancellationToken cancellationToken)
         {
             if (users.Values.Any(existing => string.Equals(existing.Email, user.Email, StringComparison.OrdinalIgnoreCase)))
-                return Task.FromResult(new UsersCreateStoreResult(null, UsersCreateStoreFailure.EmailAlreadyExists));
+                return Task.FromResult(new UsersCreateStoreResult(null, UsersCreateFailure.EmailAlreadyExists));
             users.Add(user.Id, user);
             return Task.FromResult(new UsersCreateStoreResult(user, null));
         }
@@ -339,7 +419,7 @@ public sealed class UsersEndpointTests
     private sealed class RequestIdConflictStore : IUsersCreateStore
     {
         public Task<UsersCreateStoreResult> UsersCreateAsync(User user, Guid requestId, CancellationToken cancellationToken) =>
-            Task.FromResult(new UsersCreateStoreResult(null, UsersCreateStoreFailure.RequestIdConflict));
+            Task.FromResult(new UsersCreateStoreResult(null, UsersCreateFailure.RequestIdConflict));
     }
 
     private sealed class ArgumentThrowingStore : IUsersCreateStore
@@ -355,4 +435,5 @@ public sealed class UsersEndpointTests
                 new UserView(Guid.CreateVersion7(), command.Email, command.DisplayName, DateTimeOffset.UtcNow),
                 UsersCreateFailure.EmailAlreadyExists));
     }
+
 }

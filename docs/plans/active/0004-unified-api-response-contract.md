@@ -1,10 +1,14 @@
 # Unified API Response Contract
 
-Last reviewed: 2026-09-21. Status: In progress.
+Last reviewed: 2026-11-16. Status: In progress.
 
 ## Goal
 
-Adopt one predictable HTTP response family across LedgerLens business APIs without weakening HTTP semantics: successful JSON responses use a shared `ApiResponse<T>` envelope, while failures use RFC Problem Details extended with stable error codes and request diagnostics. Add English and Thai user-facing error resources without storing ordinary validation or domain error text in the database.
+Owner correction (2026-11-16): the intended error-message abstraction must serve every backend service, and Angular must use one shared error/alert service across pages. The owner approved a dedicated ErrorCatalog service/database with published snapshots for backend consumers; see proposed ADR-0023 and the shared rollout specification. At the time of the correction, `ApiProblemFactory` was RESX-only and the database resolver was IdentityAccessDemo-only. The earlier scoped exception in ADR-0022 records that first implementation.
+
+Shared-catalog progress (2026-11-16): ErrorCatalog service/database, versioned publication, Gateway lookup route, ServiceDefaults snapshot resolver, and application-level Angular error/alert service are in source. The shared resolver now takes precedence over RESX in `ApiProblemFactory`; IdentityAccessDemo takes the shared snapshot for default text while preserving locally published overrides. Focused catalog tests passed 4/4, Gateway tests 17/17, architecture tests 20/20, Angular tests 17/17, and an ephemeral PostgreSQL/Web/Gateway distributed test passed 1/1 for publication and Portfolio Core snapshot refresh. RESX retirement, reconciliation of IdentityAccessDemo edits, browser accessibility, and full closeout remain open.
+
+Adopt one predictable HTTP response family across LedgerLens business APIs without weakening HTTP semantics: successful JSON responses use a shared `ApiResponse<T>` envelope, while failures use RFC Problem Details extended with stable error codes and request diagnostics. English and Thai error text currently comes from RESX outside IdentityAccessDemo; the owner-approved target moves publication to a dedicated ErrorCatalog database and service under proposed ADR-0023.
 
 This plan follows the completed [API and Feature Naming Standard Migration](../completed/0003-api-feature-naming-migration.md). The shared contract foundation, common localized Problem Details behavior, Portfolio Core and Market Data success envelopes, Angular unwrapping, and host registration are now implemented. Full typed expected-failure coverage, service-specific message catalogs, and the complete closeout gate remain before this plan can move to `completed/`.
 
@@ -14,7 +18,7 @@ This plan follows the completed [API and Feature Naming Standard Migration](../c
 - Keep ASP.NET Core registration, correlation access, response factories, Problem Details customization, and request-localization setup in `LedgerLens.ServiceDefaults`; API hosts opt in explicitly.
 - Apply the contract to business JSON endpoints in Portfolio Core, Market Data, and future Slip Import, Research, and Operations APIs. Do not wrap `/health`, `/alive`, Development-only `/internal/ping`, file/stream responses, or `204 No Content`.
 - Preserve the canonical Version 1 routes, OperationKeys, business calculations, ownership checks, idempotency, provider evidence, transaction boundaries, status codes, and database schema established by plan 0003.
-- Do not add MediatR, mapper frameworks, generic repositories, a runtime service locator, an error-message database table, or an EF migration.
+- Do not add MediatR, mapper frameworks, generic repositories, or a runtime service locator. The earlier no-error-table constraint applied to the completed RESX foundation stage and is superseded for the ErrorCatalog rollout in ADR-0023.
 - Before implementation, confirm that no external Version 1 consumer depends on the current response bodies. If one exists, stop and replace the in-place migration with a versioned compatibility plan.
 
 ## Public success contract
@@ -64,7 +68,7 @@ Rules:
 
 Failures use `application/problem+json` and the standard Problem Details members `type`, `title`, `status`, `detail`, and `instance`, extended with:
 
-- `code`: stable, non-localized, lowercase dot-separated machine code such as `common.validation.failed`, `portfolio.simulation_trade.invalid_state`, or `market.provider.unavailable`.
+- `code`: stable, non-localized, lowercase dot-separated machine code such as `common.validation.failed`, `portfolio.simulation_trade.invalid_state`, or `market.provider.unavailable`. ADR-0022 permits a case-sensitive `.Error.` segment only in scoped IdentityAccessDemo-owned codes.
 - `traceId`: current W3C activity trace identifier.
 - `correlationId`: the same value emitted in `X-Correlation-ID` and the structured logging scope.
 - `errors`: field-keyed arrays only for validation failures.
@@ -73,9 +77,9 @@ Expected Application failures become typed operation results with a stable failu
 
 Use the following status families consistently: validation/binding/invalid UUID is `400`, unauthenticated is `401`, forbidden is `403`, missing resource is `404`, state conflict is `409`, unsupported media type is `415`, unexpected failure is `500`, and unavailable dependency/provider is `503`. The HTTP status and Problem Details `status` member must match; an error must never be returned with a `2xx` status.
 
-Stable error codes remain in source control. Generic user-facing titles/details live in shared RESX resources, while service-specific titles/details live in the owning API project. Provide `en-US` and `th-TH`, select with `Accept-Language`, and default or fall back to English. A missing localized key falls back to English; if the English key is also missing, emit a generic safe message and a structured missing-resource log. Resource formatting accepts only explicitly allowlisted values, never raw exception text.
+Stable error codes remain in source control. The existing shared RESX resources remain a migration fallback while ErrorCatalog is introduced; they are not the final editing surface. Provide `en-US` and `th-TH`, select with `Accept-Language`, and default or fall back to English. A missing published message retains the original status/code and emits a safe fixed notice plus a structured diagnostic. Formatting accepts only explicitly allowlisted values, never raw exception text.
 
-Do not store ordinary error messages in PostgreSQL. A future administrator-editable business-content requirement needs a separate ADR covering ownership, authorization, cache invalidation, fallback behavior, availability, audit history, and safe formatting before a database-backed catalog is admitted.
+[ADR-0022](../../adr/0022-identityaccessdemo-error-message-catalog.md) records the scoped IdentityAccessDemo database implementation. The owner later approved a dedicated shared ErrorCatalog service/database in [ADR-0023](../../adr/0023-shared-error-catalog-service.md); migration, snapshot outage behavior, and RESX retirement are tracked in the [shared rollout specification](../../specs/2026-11-16-shared-error-catalog-rollout.md).
 
 ## Milestone 1 — shared contract foundation
 

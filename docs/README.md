@@ -1,6 +1,6 @@
 # LedgerLens Documentation
 
-Last reviewed: 2026-11-16.
+Last reviewed: 2026-11-17.
 
 LedgerLens has implemented local application source, automated tests, and planning documentation. The distributed foundation, initial confirmed-ledger slice, manual Simulation Accounts, and current API/handler foundations are implemented. A two-operation internal IdentityAccess structure demo is reachable through a loopback Gateway route; interactive authentication, multi-user authorization, and non-loopback exposure remain proposed.
 

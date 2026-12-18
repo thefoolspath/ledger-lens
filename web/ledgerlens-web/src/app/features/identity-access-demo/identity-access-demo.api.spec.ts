@@ -11,7 +11,7 @@ describe('IdentityAccess demo API', () => {
     });
   });
 
-  it('sends UsersCreate to the IdentityAccess backend and reads the response envelope', () => {
+  it('sends UsersCreate and reads the response envelope', () => {
     const api = TestBed.inject(IdentityAccessDemoApi);
     const http = TestBed.inject(HttpTestingController);
     const user = { id: crypto.randomUUID(), email: 'synthetic@example.test', displayName: 'Synthetic User', createdAt: '2026-11-11T00:00:00Z' };
@@ -47,4 +47,20 @@ describe('IdentityAccess demo API', () => {
     expect(result).toEqual(user);
     http.verify();
   });
+
+  it('delivers a create HTTP failure to the error callback', () => {
+    const api = TestBed.inject(IdentityAccessDemoApi);
+    const http = TestBed.inject(HttpTestingController);
+    let status: number | undefined;
+
+    api.create({ email: 'synthetic@example.test', displayName: 'Synthetic User' })
+      .subscribe({ error: error => status = error.status });
+    http.expectOne('/api/identity-demo/v1/users/create').flush(
+      { code: 'identity_demo.users.Error.email_already_exists' },
+      { status: 409, statusText: 'Conflict' });
+
+    expect(status).toBe(409);
+    http.verify();
+  });
+
 });

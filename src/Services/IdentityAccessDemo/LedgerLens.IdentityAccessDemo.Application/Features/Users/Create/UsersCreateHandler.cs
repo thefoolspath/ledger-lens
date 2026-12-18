@@ -18,12 +18,12 @@ public sealed class UsersCreateHandler(IUsersCreateStore store, TimeProvider clo
 
         var user = new User(Guid.CreateVersion7(), command.Email, command.DisplayName, clock.GetUtcNow());
         var stored = await store.UsersCreateAsync(user, command.RequestId, cancellationToken);
-        return stored.Failure switch
-        {
-            UsersCreateStoreFailure.EmailAlreadyExists => UsersCreateResult.Failed(UsersCreateFailure.EmailAlreadyExists),
-            UsersCreateStoreFailure.RequestIdConflict => UsersCreateResult.Failed(UsersCreateFailure.RequestIdConflict),
-            null when stored.User is not null => UsersCreateResult.Succeeded(UserView.From(stored.User)),
-            _ => throw new InvalidOperationException("UsersCreate store returned an invalid result."),
-        };
+
+        if (stored.Failure is { } failure)
+            return UsersCreateResult.Failed(failure);
+
+        return stored.User is { } createdUser
+            ? UsersCreateResult.Succeeded(UserView.From(createdUser))
+            : throw new InvalidOperationException("UsersCreate store returned an invalid result.");
     }
 }

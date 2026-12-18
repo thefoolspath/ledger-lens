@@ -1,6 +1,6 @@
 # API and Feature Naming Standard
 
-Status: Accepted and implemented for all current Version 1 business endpoints; runtime re-verification completed in [plan 0003](../plans/completed/0003-api-feature-naming-migration.md). The physical operation-slice layout and generic handler contracts are implemented under [plan 0005](../plans/completed/0005-generic-handler-operation-slice-restructure.md). The unified response contract is in implementation under [plan 0004](../plans/active/0004-unified-api-response-contract.md). Last reviewed: 2026-10-30.
+Status: Accepted and implemented for all current Version 1 business endpoints; runtime re-verification completed in [plan 0003](../plans/completed/0003-api-feature-naming-migration.md). The physical operation-slice layout and generic handler contracts are implemented under [plan 0005](../plans/completed/0005-generic-handler-operation-slice-restructure.md). The unified response contract is in implementation under [plan 0004](../plans/active/0004-unified-api-response-contract.md). Last reviewed: 2026-11-17.
 
 ## Purpose
 
@@ -105,6 +105,8 @@ The following names are ambiguous and MUST NOT be introduced: `get`, `get-data`,
 
 Successful creation returns `201 Created`. Successful reads return `200 OK`. A missing `get-one` resource returns `404 Not Found`. Updates return `200 OK` when they have a response body or `204 No Content` otherwise. Successful deletion returns `204 No Content`. Validation failures use RFC Problem Details. Conflicting state transitions return `409 Conflict`; an idempotent command MAY return the previously committed result when that behavior is part of its contract.
 
+IdentityAccessDemo `UsersCreate` retains this HTTP contract while using a static API-only mapper for its handler result. The endpoint binds `UsersCreateCommand` directly and contains no failure switch or injected HTTP adapter. `UsersGetOne` binds its route ID and invokes the query handler directly. Plan 0007.08 records the scoped implementation and verification.
+
 ## Unified response and error standard
 
 The following contract is implemented for current Portfolio Core and Market Data endpoints; plan 0004 remains active until its complete error, localization, distributed-runtime, and closeout gates pass:
@@ -124,12 +126,13 @@ A vertical slice SHOULD mirror the feature and operation in every participating 
 ```text
 Api/Features/Users/Create/
   UsersCreateEndpoint.cs
-  UsersCreateRequest.cs
-  UsersCreateResponse.cs
+  UsersCreateHttpResultMapper.cs
+  UsersCreateErrorCodes.cs
 
 Application/Features/Users/Create/
   UsersCreateCommand.cs
   UsersCreateHandler.cs
+  UsersCreateResult.cs
   IUsersCreateStore.cs
 
 Infrastructure/Features/Users/Create/
@@ -138,6 +141,8 @@ Infrastructure/Features/Users/Create/
 Tests/Features/Users/Create/
   UsersCreateTests.cs
 ```
+
+For this operation, the API binds `UsersCreateCommand` directly and keeps HTTP response mapping in the API layer. Add a separate request or response type only when the transport shape needs to differ from the application contract.
 
 Rules:
 

@@ -19,6 +19,8 @@
     <ProjectReference Include="..\LedgerLens.Gateway\LedgerLens.Gateway.csproj" />
     <ProjectReference Include="..\Services\IdentityAccessDemo\LedgerLens.IdentityAccessDemo.Api\LedgerLens.IdentityAccessDemo.Api.csproj" />
     <ProjectReference Include="..\Services\IdentityAccessDemo\LedgerLens.IdentityAccessDemo.Migrations\LedgerLens.IdentityAccessDemo.Migrations.csproj" />
+    <ProjectReference Include="..\Services\ErrorCatalog\LedgerLens.ErrorCatalog.Api\LedgerLens.ErrorCatalog.Api.csproj" />
+    <ProjectReference Include="..\Services\ErrorCatalog\LedgerLens.ErrorCatalog.Migrations\LedgerLens.ErrorCatalog.Migrations.csproj" />
     <ProjectReference Include="..\Services\PortfolioCore\LedgerLens.PortfolioCore.Api\LedgerLens.PortfolioCore.Api.csproj" />
     <ProjectReference Include="..\Services\PortfolioCore\LedgerLens.PortfolioCore.Migrations\LedgerLens.PortfolioCore.Migrations.csproj" />
     <ProjectReference Include="..\Services\MarketData\LedgerLens.MarketData.Api\LedgerLens.MarketData.Api.csproj" />

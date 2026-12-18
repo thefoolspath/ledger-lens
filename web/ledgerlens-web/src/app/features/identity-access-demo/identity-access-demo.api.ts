@@ -22,6 +22,7 @@ export class IdentityAccessDemoApi {
     return this.http.get<ApiResponse<DemoUser>>(`${demoApiPrefix}/get-one/${encodeURIComponent(id.trim())}`)
       .pipe(map(response => response.data));
   }
+
 }
 
 function createRequestId(): string {

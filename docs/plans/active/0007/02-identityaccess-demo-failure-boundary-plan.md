@@ -14,6 +14,8 @@ The source is now named `IdentityAccessDemo` under plan [0007.08](08-identityacc
 
 ## Contract decisions
 
+The `UsersCreate` store returns `UsersCreateFailure` directly for expected persistence conflicts. The handler forwards a non-null store failure without a second enum or a case-by-case remap; command validation uses the same operation failure type. A store result with neither a failure nor a user remains an unexpected invalid result.
+
 | Condition | HTTP result | Code and response |
 | --- | --- | --- |
 | Valid create, including a matching request-ID replay | `201` | Existing shared success envelope and current `Location` policy; retain the stored user on replay. |

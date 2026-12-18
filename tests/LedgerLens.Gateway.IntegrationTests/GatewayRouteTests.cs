@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 
 namespace LedgerLens.Gateway.IntegrationTests;
@@ -25,6 +26,7 @@ public sealed class GatewayRouteTests
             ["/api/research/{**catch-all}"] = "https+http://research-api",
             ["/api/operations/{**catch-all}"] = "https+http://operations-api",
             ["/api/identity-demo/{**catch-all}"] = "https+http://identity-demo-api",
+            ["/api/error-catalog/v1/error-messages/get-one"] = "https+http://error-catalog-api",
         };
 
         Assert.Equal(expected.Count, GatewayRoutes.Routes.Count);
@@ -35,6 +37,9 @@ public sealed class GatewayRouteTests
                 .Destinations!);
             Assert.Equal(expected[route.Match.Path!], destination.Value.Address);
         }
+        var catalogRoute = GatewayRoutes.Routes.Single(route =>
+            route.Match.Path == "/api/error-catalog/v1/error-messages/get-one");
+        Assert.Equal(["POST"], catalogRoute.Match.Methods);
     }
 
     [Fact]
@@ -216,6 +221,20 @@ public sealed class GatewayRouteTests
             Assert.Equal("คำขอไม่ถูกต้อง", problem.GetProperty("title").GetString());
             Assert.Equal("คำขอไม่ผ่านกฎการตรวจสอบของการดำเนินการนี้",
                 problem.GetProperty("errors").GetProperty("resourceId")[0].GetString());
+
+            app.Services.GetRequiredService<PublishedErrorMessageCache>().Replace([
+                new(ApiErrorCodes.InvalidRequest, "th-TH", "Published database title",
+                    "Published database detail", 2),
+            ], 2);
+            using var updatedRequest = new HttpRequestMessage(HttpMethod.Get, "/invalid");
+            updatedRequest.Headers.AcceptLanguage.ParseAdd("th-TH");
+            using var updatedResponse = await client.SendAsync(updatedRequest);
+            Assert.Equal(HttpStatusCode.BadRequest, updatedResponse.StatusCode);
+            var updatedProblem = await updatedResponse.Content.ReadFromJsonAsync<JsonElement>();
+            Assert.Equal(ApiErrorCodes.InvalidRequest, updatedProblem.GetProperty("code").GetString());
+            Assert.Equal("Published database title", updatedProblem.GetProperty("title").GetString());
+            Assert.Equal("Published database detail",
+                updatedProblem.GetProperty("errors").GetProperty("resourceId")[0].GetString());
         }
         finally
         {

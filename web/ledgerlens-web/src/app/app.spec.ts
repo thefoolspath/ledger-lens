@@ -3,12 +3,18 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { App, formatMoney, formatPercent, formatQuantity } from './app';
 import { LedgerLensApiRoutes } from './api-routes';
+import { ErrorCatalogService } from './error-catalog.service';
+import { vi } from 'vitest';
 
 describe('App', () => {
+  const showError = vi.fn();
+
   beforeEach(async () => {
+    showError.mockClear();
     await TestBed.configureTestingModule({
       imports: [App],
-      providers: [provideHttpClient(), provideHttpClientTesting()]
+      providers: [provideHttpClient(), provideHttpClientTesting(),
+        { provide: ErrorCatalogService, useValue: { show: showError } }]
     }).compileComponents();
   });
 
@@ -42,6 +48,19 @@ describe('App', () => {
       baseCurrency: 'USD',
       reportingCurrency: 'THB'
     });
+  });
+
+  it('routes portfolio operation failures to the application error service', () => {
+    const fixture = TestBed.createComponent(App);
+    const app = fixture.componentInstance as unknown as { portfolioName: string; createPortfolio(): void };
+    const http = TestBed.inject(HttpTestingController);
+    app.portfolioName = 'Synthetic portfolio';
+    app.createPortfolio();
+    http.expectOne(LedgerLensApiRoutes.PortfoliosCreate).flush(
+      { code: 'portfolio.Error.invalid', detail: 'Synthetic validation error.' },
+      { status: 400, statusText: 'Bad Request' });
+    expect(showError).toHaveBeenCalledWith(expect.anything(),
+      'Could not create the portfolio. Check fixed-user configuration and try again.');
   });
 
   it('should keep simulation visibly separated from real activity', () => {

@@ -37,12 +37,12 @@ public sealed class IdentityAccessDemoUserStore(IdentityAccessDemoDbContext db) 
                 .SingleOrDefaultAsync(x => x.CreateRequestId == requestId, cancellationToken);
             if (existing is null)
             {
-                return new(null, UsersCreateStoreFailure.EmailAlreadyExists);
+                return new(null, UsersCreateFailure.EmailAlreadyExists);
             }
             return string.Equals(existing.Email, user.Email, StringComparison.Ordinal) &&
                    string.Equals(existing.DisplayName, user.DisplayName, StringComparison.Ordinal)
                 ? new(new User(existing.Id, existing.Email, existing.DisplayName, existing.CreatedAt), null)
-                : new(null, UsersCreateStoreFailure.RequestIdConflict);
+                : new(null, UsersCreateFailure.RequestIdConflict);
         }
     }
 

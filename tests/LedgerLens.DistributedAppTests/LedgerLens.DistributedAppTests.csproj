@@ -26,5 +26,9 @@
     <ProjectReference Include="..\..\src\Services\PortfolioCore\LedgerLens.PortfolioCore.Database\LedgerLens.PortfolioCore.Database.csproj" />
     <ProjectReference Include="..\..\src\Services\PortfolioCore\LedgerLens.PortfolioCore.Domain\LedgerLens.PortfolioCore.Domain.csproj" />
     <ProjectReference Include="..\..\src\Services\PortfolioCore\LedgerLens.PortfolioCore.Infrastructure\LedgerLens.PortfolioCore.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Services\IdentityAccessDemo\LedgerLens.IdentityAccessDemo.Database\LedgerLens.IdentityAccessDemo.Database.csproj" />
+    <ProjectReference Include="..\..\src\Services\IdentityAccessDemo\LedgerLens.IdentityAccessDemo.Migrations\LedgerLens.IdentityAccessDemo.Migrations.csproj" />
+    <ProjectReference Include="..\..\src\Services\ErrorCatalog\LedgerLens.ErrorCatalog.Database\LedgerLens.ErrorCatalog.Database.csproj" />
+    <ProjectReference Include="..\..\src\Services\ErrorCatalog\LedgerLens.ErrorCatalog.Migrations\LedgerLens.ErrorCatalog.Migrations.csproj" />
   </ItemGroup>
 </Project>

@@ -73,11 +73,11 @@ public sealed class ServiceBoundaryTests
     {
         var databaseProjects = Directory.EnumerateFiles(ServicesRoot, "*.Database.csproj", SearchOption.AllDirectories)
             .ToArray();
-        Assert.Equal(2, databaseProjects.Length);
+        Assert.Equal(3, databaseProjects.Length);
 
         foreach (var databaseProject in databaseProjects)
         {
-            Assert.Contains(GetServiceName(databaseProject), new[] { "PortfolioCore", "IdentityAccessDemo" });
+            Assert.Contains(GetServiceName(databaseProject), new[] { "PortfolioCore", "IdentityAccessDemo", "ErrorCatalog" });
             Assert.Empty(XDocument.Load(databaseProject).Descendants("ProjectReference"));
 
             var databaseProjectName = Path.GetFileNameWithoutExtension(databaseProject);
@@ -95,7 +95,8 @@ public sealed class ServiceBoundaryTests
 
                 Assert.True(
                     projectName.EndsWith(".Infrastructure", StringComparison.Ordinal) ||
-                    projectName.EndsWith(".Migrations", StringComparison.Ordinal),
+                    projectName.EndsWith(".Migrations", StringComparison.Ordinal) ||
+                    (GetServiceName(project) == "ErrorCatalog" && projectName.EndsWith(".Api", StringComparison.Ordinal)),
                     $"{projectName} must not reference {databaseProjectName} directly.");
                 Assert.Equal(GetServiceName(project), GetServiceName(databaseProject));
             }
@@ -118,13 +119,13 @@ public sealed class ServiceBoundaryTests
             .Where(file => File.ReadAllText(file).Contains("DbSet<", StringComparison.Ordinal))
             .ToArray();
         Assert.NotEmpty(businessTableFiles);
-        Assert.Equal(["IdentityAccessDemo", "PortfolioCore"],
+        Assert.Equal(["ErrorCatalog", "IdentityAccessDemo", "PortfolioCore"],
             businessTableFiles.Select(file => GetServiceName(file)!).Order().ToArray());
 
         var migrationDirectories = Directory.EnumerateDirectories(ServicesRoot, "Migrations", SearchOption.AllDirectories)
             .Where(directory => Directory.EnumerateFiles(directory, "*.cs", SearchOption.TopDirectoryOnly).Any())
             .ToArray();
-        Assert.Equal(["IdentityAccessDemo", "PortfolioCore"],
+        Assert.Equal(["ErrorCatalog", "IdentityAccessDemo", "PortfolioCore"],
             migrationDirectories.Select(directory => GetServiceName(directory)!).Order().ToArray());
 
         var source = string.Join('\n', Directory.EnumerateFiles(ServicesRoot, "*.cs", SearchOption.AllDirectories)

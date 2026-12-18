@@ -11,6 +11,7 @@ public static class GatewayRoutes
         ("/api/research", "research", "research-api"),
         ("/api/operations", "operations", "operations-api"),
         ("/api/identity-demo", "identity-demo", "identity-demo-api"),
+        ("/api/error-catalog", "error-catalog", "error-catalog-api"),
     ];
 
     public static string PortfolioPrefix => DefinitionFor("portfolio").Prefix;
@@ -26,7 +27,13 @@ public static class GatewayRoutes
         {
             RouteId = RouteIdFor(definition),
             ClusterId = definition.Cluster,
-            Match = new RouteMatch { Path = $"{definition.Prefix}/{{**catch-all}}" },
+            Match = new RouteMatch
+            {
+                Path = definition.Cluster == "error-catalog"
+                    ? $"{definition.Prefix}/v1/error-messages/get-one"
+                    : $"{definition.Prefix}/{{**catch-all}}",
+                Methods = definition.Cluster == "error-catalog" ? ["POST"] : null,
+            },
         }.WithTransformPathRemovePrefix(definition.Prefix))
         .ToArray();
 

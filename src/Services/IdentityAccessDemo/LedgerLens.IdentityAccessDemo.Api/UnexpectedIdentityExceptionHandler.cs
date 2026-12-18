@@ -1,13 +1,11 @@
 using System.Diagnostics;
 using Microsoft.AspNetCore.Diagnostics;
-using LedgerLens.ApiContracts;
-using LedgerLens.ServiceDefaults;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace LedgerLens.IdentityAccessDemo.Api;
 
 public sealed class UnexpectedIdentityExceptionHandler(
-    ILogger<UnexpectedIdentityExceptionHandler> logger,
-    ApiProblemFactory problems) : IExceptionHandler
+    ILogger<UnexpectedIdentityExceptionHandler> logger) : IExceptionHandler
 {
     public async ValueTask<bool> TryHandleAsync(
         HttpContext context, Exception exception, CancellationToken cancellationToken)
@@ -25,7 +23,9 @@ public sealed class UnexpectedIdentityExceptionHandler(
             if (!context.Response.HasStarted)
             {
                 context.Response.Headers["X-Correlation-ID"] = context.TraceIdentifier;
-                await problems.Validation(context, ApiErrorCodes.InvalidRequest).ExecuteAsync(context);
+                var problems = context.RequestServices.GetRequiredService<IdentityDemoProblemFactory>();
+                await (await problems.CreateAsync(context, StatusCodes.Status400BadRequest,
+                    IdentityDemoErrorCodes.InvalidRequest, "request")).ExecuteAsync(context);
             }
             return true;
         }
@@ -57,7 +57,9 @@ public sealed class UnexpectedIdentityExceptionHandler(
         if (!context.RequestAborted.IsCancellationRequested)
         {
             context.Response.Headers["X-Correlation-ID"] = context.TraceIdentifier;
-            await Results.Problem(statusCode: StatusCodes.Status500InternalServerError).ExecuteAsync(context);
+            var problems = context.RequestServices.GetRequiredService<IdentityDemoProblemFactory>();
+            await (await problems.CreateAsync(context, StatusCodes.Status500InternalServerError,
+                IdentityDemoErrorCodes.Unexpected)).ExecuteAsync(context);
         }
         return true;
     }

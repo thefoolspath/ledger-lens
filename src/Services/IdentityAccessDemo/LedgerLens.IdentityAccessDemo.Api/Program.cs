@@ -8,6 +8,8 @@ builder.AddServiceDefaults();
 builder.Services.AddIdentityAccessDemoApplication();
 builder.AddIdentityAccessDemoInfrastructure();
 builder.AddLedgerLensApiResponses();
+builder.Services.AddScoped<IIdentityDemoErrorMessageResolver, IdentityDemoErrorMessageResolver>();
+builder.Services.AddScoped<IdentityDemoProblemFactory>();
 builder.Services.AddExceptionHandler<UnexpectedIdentityExceptionHandler>();
 var app = builder.Build();
 app.UseLedgerLensApiResponses();

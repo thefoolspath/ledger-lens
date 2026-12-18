@@ -1,6 +1,6 @@
 # Architecture Decision Records
 
-Last reviewed: 2026-09-23.
+Last reviewed: 2026-11-16.
 
 An ADR becomes Accepted only when owner direction and supporting evidence are sufficient. `Needs Evidence` blocks the dependent implementation milestone.
 
@@ -27,3 +27,5 @@ An ADR becomes Accepted only when owner direction and supporting evidence are su
 | [0019](0019-google-oidc-bff-session.md) | Proposed | Google OIDC through a revocable cookie-based Gateway BFF session and internal IdentityAccess service |
 | [0020](0020-gateway-internal-service-tokens.md) | Proposed | Short-lived audience-bound internal service tokens instead of browser identity headers/cookies |
 | [0021](0021-resource-key-access-and-localization.md) | Proposed | Shared resource keys for roles, menus, pages, actions, endpoint policies, and localized UI text |
+| [0022](0022-identityaccessdemo-error-message-catalog.md) | Accepted for scoped demo | IdentityAccessDemo-owned PostgreSQL error messages and local publication |
+| [0023](0023-shared-error-catalog-service.md) | Proposed | Catalog service owns shared error text; services read published snapshots and Angular uses one alert service |

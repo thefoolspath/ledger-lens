@@ -1,7 +1,7 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { apiProblemMessage } from '../../api-response';
 import { IdentityAccessDemoApi } from './identity-access-demo.api';
+import { ErrorCatalogService } from '../../error-catalog.service';
 import { DemoUser } from './identity-access-demo.models';
 
 @Component({
@@ -13,6 +13,7 @@ import { DemoUser } from './identity-access-demo.models';
 })
 export class IdentityAccessDemoPage {
   private readonly api = inject(IdentityAccessDemoApi);
+  private readonly errors = inject(ErrorCatalogService);
   protected readonly selectedUser = signal<DemoUser | null>(null);
   protected readonly message = signal('');
   protected readonly pending = signal(false);
@@ -33,7 +34,7 @@ export class IdentityAccessDemoPage {
       },
       error: error => {
         this.selectedUser.set(null);
-        this.message.set(apiProblemMessage(error, 'The user could not be created.'));
+        this.errors.show(error);
         this.pending.set(false);
       }
     });
@@ -51,7 +52,7 @@ export class IdentityAccessDemoPage {
       },
       error: error => {
         this.selectedUser.set(null);
-        this.message.set(apiProblemMessage(error, 'The user could not be found.'));
+        this.errors.show(error);
         this.pending.set(false);
       }
     });

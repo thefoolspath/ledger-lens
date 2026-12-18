@@ -1,6 +1,6 @@
 # Access Administration and UI Resource Catalog
 
-Last reviewed: 2026-09-23. Status: Proposed; implementation has not started.
+Last reviewed: 2026-11-16. Status: Proposed; implementation has not started.
 
 ## Purpose
 
@@ -17,7 +17,7 @@ The user-facing term may be translated as **Group** / **กลุ่มสิท
 | Active/draft/retired catalog state | IdentityAccess database | supports review, publication, audit, and safe retirement |
 | Role and user grants/denies | IdentityAccess database | runtime authorization policy managed by administrators |
 | Administrator-edited translations | IdentityAccess database | versioned and auditable without rebuilding Angular |
-| API error messages | existing RESX catalogs | remains separate from administrator-managed UI content |
+| API error messages | dedicated ErrorCatalog database and service under proposed ADR-0023; existing RESX and IdentityAccessDemo local catalog remain migration fallbacks | error publication remains separate from administrator-managed UI content; reconcile demo edits and retire fallbacks in tested slices |
 | Runtime authorization decision | IdentityAccess effective-access calculation plus signed internal permission claims | browser state is never authoritative |
 
 The synchronization process is one-way for definitions: manifest to database. Database role grants and administrator-edited translations never write back into source files.

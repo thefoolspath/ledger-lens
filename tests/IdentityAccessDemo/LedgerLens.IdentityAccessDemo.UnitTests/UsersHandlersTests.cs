@@ -20,16 +20,18 @@ public sealed class UsersHandlersTests
         Assert.Equal(source.Token, store.LastToken);
     }
 
-    [Fact]
-    public async Task Create_returns_typed_failures_without_throwing()
+    [Theory]
+    [InlineData(UsersCreateFailure.EmailAlreadyExists)]
+    [InlineData(UsersCreateFailure.RequestIdConflict)]
+    public async Task Create_returns_typed_failures_without_throwing(UsersCreateFailure storeFailure)
     {
-        var store = new StubStore { Failure = UsersCreateStoreFailure.EmailAlreadyExists };
+        var store = new StubStore { Failure = storeFailure };
         var handler = new UsersCreateHandler(store, TimeProvider.System);
         var invalid = await handler.HandleAsync(new(Guid.Empty, "", ""), CancellationToken.None);
         var duplicate = await handler.HandleAsync(new(Guid.CreateVersion7(), "synthetic@example.test", "Synthetic User"), CancellationToken.None);
 
         Assert.Equal(UsersCreateFailure.InvalidRequest, invalid.Failure);
-        Assert.Equal(UsersCreateFailure.EmailAlreadyExists, duplicate.Failure);
+        Assert.Equal(storeFailure, duplicate.Failure);
         Assert.Equal(1, store.CreateCalls);
     }
 
@@ -68,7 +70,7 @@ public sealed class UsersHandlersTests
 
     private sealed class StubStore : IUsersCreateStore, IUsersGetOneStore
     {
-        public UsersCreateStoreFailure? Failure { get; set; }
+        public UsersCreateFailure? Failure { get; set; }
         public int CreateCalls { get; private set; }
         public User? Existing { get; set; }
         public CancellationToken LastToken { get; private set; }

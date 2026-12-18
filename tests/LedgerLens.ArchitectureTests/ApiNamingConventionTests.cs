@@ -47,8 +47,11 @@ public sealed class ApiNamingConventionTests
         var discoveredRoutes = Regex.Matches(source, "Map(?:Get|Post|Put|Patch|Delete)\\(\\\"(?<route>/[^\\\"]+)\\\"")
             .Cast<Match>()
             .Select(match => match.Groups["route"].Value)
+            .Where(route => route != "/error-messages/get-one") // IdentityAccessDemo catalog lookup is infrastructure, not a business operation.
             .ToArray();
         Assert.Equal(ExpectedOperations.Select(item => item.Route).Order(), discoveredRoutes.Order());
+        Assert.Contains("\"/error-messages/get-one\"", source, StringComparison.Ordinal);
+        Assert.Contains("WithName(\"ErrorMessagesGetOne\")", source, StringComparison.Ordinal);
 
         foreach (var (route, operationKey) in ExpectedOperations)
         {
@@ -178,6 +181,7 @@ public sealed class ApiNamingConventionTests
             Path.Combine(RepositoryRoot, "src", "Services"), "*.cs", SearchOption.AllDirectories)
         .Where(file => file.Contains(".Api", StringComparison.Ordinal))
         .Where(file => !ContainsSegment(file, "bin") && !ContainsSegment(file, "obj"))
+        .Where(file => !ContainsSegment(file, "ErrorCatalog")) // Catalog routes are infrastructure, not business operations.
         .Select(File.ReadAllText));
 
     private static string SourceUnder(string root, string projectSuffix) => string.Join('\n',

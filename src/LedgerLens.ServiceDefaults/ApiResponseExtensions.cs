@@ -25,6 +25,11 @@ public static class ApiResponseExtensions
             options.SupportedUICultures = SupportedCultures;
         });
         builder.Services.AddSingleton<ApiProblemFactory>();
+        builder.Services.AddSingleton<PublishedErrorMessageCache>();
+        builder.Services.AddSingleton<IErrorMessageResolver, PublishedErrorMessageResolver>();
+        builder.Services.AddHttpClient("error-catalog-snapshot", client =>
+            client.BaseAddress = new Uri("https+http://error-catalog-api"));
+        builder.Services.AddHostedService<ErrorMessageSnapshotRefreshService>();
         builder.Services.AddProblemDetails(options =>
         {
             options.CustomizeProblemDetails = context =>

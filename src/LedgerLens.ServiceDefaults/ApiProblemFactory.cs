@@ -1,16 +1,13 @@
 using System.Diagnostics;
-using System.Globalization;
 using LedgerLens.ApiContracts;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 
 namespace LedgerLens.ServiceDefaults;
 
 public sealed class ApiProblemFactory(
-    IStringLocalizer<SharedApiMessages> messages,
-    ILogger<ApiProblemFactory> logger)
+    IErrorMessageResolver messages)
 {
     public IResult Validation(HttpContext httpContext, string code, string field = "request")
     {
@@ -94,18 +91,7 @@ public sealed class ApiProblemFactory(
     }
 
     private string GetText(string code, string member)
-    {
-        var localized = messages[$"{code}.{member}"];
-        if (!localized.ResourceNotFound)
-        {
-            return localized.Value;
-        }
-
-        logger.LogWarning("API message resource {ResourceKey} was not found for culture {Culture}",
-            localized.Name, CultureInfo.CurrentUICulture.Name);
-        var fallback = messages[$"{ApiErrorCodes.UnexpectedFailure}.{member}"];
-        return fallback.ResourceNotFound ? "The request could not be completed." : fallback.Value;
-    }
+        => messages.Resolve(code, member);
 
     private static void AddDiagnostics(ProblemDetails problem, HttpContext httpContext, string code)
     {

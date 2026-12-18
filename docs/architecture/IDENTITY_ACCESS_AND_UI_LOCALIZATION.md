@@ -1,6 +1,6 @@
 # Identity, Access Control, and UI Localization Architecture
 
-Last reviewed: 2026-11-13. Status: Authentication and authorization remain proposed; an isolated two-operation IdentityAccess structure demo exists in source with a loopback Gateway route.
+Last reviewed: 2026-11-16. Status: Authentication and authorization remain proposed; an isolated two-operation IdentityAccess structure demo exists in source with a loopback Gateway route.
 
 ## Evidence labels
 
@@ -20,7 +20,7 @@ Last reviewed: 2026-11-13. Status: Authentication and authorization remain propo
 - **Repository fact:** Portfolio Core resolves a configured `FixedLocalCurrentUser` through `ICurrentUser`. Its UUIDv7 identifier and email come from AppHost parameters/User Secrets.
 - **Repository fact:** Portfolio Core owns `UserProfile`, requires `Portfolio.OwnerUserId`, and applies owner predicates in its data access. This is an effective data-isolation boundary but not authentication.
 - **Repository fact:** all browser-facing and infrastructure resources remain loopback-only. ADR-0012 defers authentication and prohibits non-loopback exposure until the complete security gate passes.
-- **Repository fact:** API successes use `{ data, meta }`; failures use localized Problem Details. Existing RESX error localization remains separate from the UI-content catalog proposed here.
+- **Repository fact:** API successes use `{ data, meta }`; failures use localized Problem Details. IdentityAccessDemo `UsersCreate` retains `201` with an envelope and Gateway-followable `Location` on success and `400`/`409` Problem Details for expected failures. Its endpoint invokes the command handler directly and delegates HTTP mapping to a static API-only helper. `UsersGetOne` retains its existing HTTP handling. A dedicated ErrorCatalog service now owns database error text and other APIs read a published snapshot through ServiceDefaults; their former RESX entries remain as migration fallback. IdentityAccessDemo reads shared defaults while preserving locally published database overrides under ADR-0022 until reconciliation. ADR-0023 remains Proposed pending migration closeout. Error text is distinct from identity permissions and ordinary UI content.
 
 ## Gap analysis
 
@@ -155,7 +155,7 @@ Authorization is default-deny. Effective access uses this precedence:
 
 The menu response contains only allowed navigation nodes. A page requires its page/view key. Each mutating endpoint requires its action key and still enforces resource ownership inside the application/data boundary. Missing capability produces `403`; a resource owned by another user remains concealed according to the operation's existing not-found policy.
 
-Localized UI content is database-backed because the requested administrator-managed catalog needs versioning, audit, fallback, cache invalidation, and authorization. Stable keys and initial English/Thai defaults remain source-controlled. Resolution uses `Accept-Language`, supports `en-US` and `th-TH`, falls back to English, then to the resource key while emitting a privacy-safe missing-text diagnostic. This catalog does not replace RESX-backed Problem Details.
+Localized UI content is database-backed because the requested administrator-managed catalog needs versioning, audit, fallback, cache invalidation, and authorization. Stable keys and initial English/Thai defaults remain source-controlled. Resolution uses `Accept-Language`, supports `en-US` and `th-TH`, falls back to English, then to the resource key while emitting a privacy-safe missing-text diagnostic. This proposed UI catalog is separate from both existing RESX-backed Problem Details in other services and the scoped IdentityAccessDemo error catalog in ADR-0022.
 
 After session bootstrap, Angular loads authorized navigation once:
 
@@ -352,7 +352,7 @@ A repository-grounded threat-model review is a mandatory pre-implementation and 
 1. Accept adding the `IdentityAccess` service/database and superseding ADR-0012's deferral while keeping external exposure prohibited.
 2. Confirm closed registration and a controlled first-owner link rather than automatic Google-user provisioning.
 3. Confirm the proposed 30-minute idle/eight-hour absolute session limits.
-4. Confirm that button/page text is administrator-manageable database content while API error messages remain RESX-backed.
+4. Confirm that button/page text is administrator-manageable database content while the API error policy remains RESX-backed outside the scoped IdentityAccessDemo exception in ADR-0022.
 5. Confirm Gateway-issued 60-second, asymmetric, audience-specific internal tokens as the first internal propagation mechanism.
 6. Confirm the stable interactive development origin `http://localhost:4200` and Google popup/button-only first slice.
 7. Confirm the proposed split between local/deployment manifest ingestion and the LedgerLens administration UI: Aspire commands preview/apply source definitions, while administrators review/publish resources and manage roles, users, and translations in the application.

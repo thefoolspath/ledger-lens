@@ -6,7 +6,7 @@ An [IdentityAccess two-operation structure demonstration](0007-identityaccess-st
 
 The owner-approved [IdentityAccessDemo expansion and WMS Excel utility copy](0007/08-identityaccess-demo-complete-patterns.md) records the next scoped stages and their evidence gates. Its demo coverage does not close the system-wide child decisions.
 
-Plan 0007.08 also records the owner's proposed [IdentityAccessDemo database-backed error-message stage](0007/08-identityaccess-demo-complete-patterns.md#proposed-next-stage-database-backed-error-messages). Its [specification](../../specs/2026-11-16-identityaccessdemo-error-message-catalog.md) covers a route-only `UsersCreateEndpoint`, feature-owned text error codes, numbered message arguments, and a shared lookup service. Implementation waits for the plan 0004 policy conflict and ADR gate; the system-wide 0007.02 rollout remains open.
+Plan 0007.08 also records the scoped [IdentityAccessDemo database-backed error-message stage](0007/08-identityaccess-demo-complete-patterns.md#database-backed-error-message-stage). Its [specification](../../specs/2026-11-16-identityaccessdemo-error-message-catalog.md) covers a route-only `UsersCreateEndpoint`, feature-owned text error codes, numbered message arguments, and a shared lookup service. ADR-0022 records the plan 0004 policy exception. The demo source is in progress; the system-wide 0007.02 rollout remains open.
 
 ## Goal
 
