@@ -1,6 +1,6 @@
 # Dependency and License Inventory
 
-Last reviewed: 2026-09-23. Exact .NET versions are centralized in `Directory.Packages.props`; exact frontend versions and integrity hashes are in `web/ledgerlens-web/package-lock.json`.
+Last reviewed: 2026-11-16. Exact .NET versions are centralized in `Directory.Packages.props`; exact frontend versions and integrity hashes are in `web/ledgerlens-web/package-lock.json`.
 
 The owner approved the free-use licenses for all direct dependencies admitted in the current application, development, and test baseline on 2026-08-26. This closes the Milestone 0 license gate. Candidate/evaluation-only dependencies remain unapproved until separately admitted under the policy below; provider API and data terms remain separate research gates.
 
@@ -16,6 +16,7 @@ The owner approved the free-use licenses for all direct dependencies admitted in
 | Npgsql EF provider | PostgreSQL ORM provider and reverse engineering | 10.0.0 | PostgreSQL License | Accepted baseline; direct dependency of the service-owned Database/Migrations projects |
 | YARP (`Yarp.ReverseProxy`) | Gateway reverse proxy | 2.3.0; service-discovery resolver 10.8.0 | MIT upstream; owner-approved for current baseline | Accepted foundation dependency |
 | ClosedXML | Copied WMS XLSX import/export utility, not yet connected to an API or worker | 0.104.2, matching WMS | MIT upstream; owner requested this library; transitive/advisory/resource review pending | Copied utility only; runtime use remains gated by the admission review in plan 0007.08 |
+| SweetAlert2 (`sweetalert2`) | Candidate for IdentityAccessDemo error alerts through one Angular service | Exact version not selected | [MIT upstream](https://github.com/sweetalert2/sweetalert2/blob/main/LICENSE); free use including commercial use with copyright/license notice retained; package metadata reports no runtime dependencies | Candidate only; exact-version audit, bundle, accessibility/focus, alternatives, and owner admission remain pending under plan 0007.08 |
 | NATS server / NATS.Net / Aspire NATS integration | Durable asynchronous integration and health/telemetry | Aspire integration 13.4.6; server image selected by integration | Apache-2.0 upstream on research date; recheck exact image digest before release | Accepted foundation dependency |
 | Mediator (`martinothamar/Mediator`) | Potential generated command/query dispatch | Not pinned | MIT upstream; full admission review still required | Candidate only; explicit handlers require no package in Version 1 baseline |
 | `Google.Apis.Auth` | Candidate Google ID-token server verifier | 1.76.0 researched 2026-09-22 | Apache-2.0; Google-owned NuGet package; net6.0/netstandard compatible; approximately 536 KB; transitive/advisory/lockfile review pending | Candidate only for proposed plan 0006; no Gmail/OAuth API package or Angular wrapper admitted |

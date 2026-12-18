@@ -19,12 +19,26 @@ Parent: [0007 Code Review Decision Log](../0007-code-review-decision-log.md). Th
 - Use an IdentityAccessDemo feature route, route-scoped state, cancellation of superseded reads, and SCSS/tokens/shared controls demonstrated by this feature. Leave existing Portfolio/Simulation UI extraction and app-wide Tailwind removal for their own implementation stages.
 - Use narrow persistence ports per operation. Keep import transaction ownership in one cohesive boundary; no generic repository or cross-context transaction.
 
+## Proposed next stage: database-backed error messages
+
+The owner-approved direction is recorded in the [IdentityAccessDemo error-message catalog specification](../../../specs/2026-11-16-identityaccessdemo-error-message-catalog.md). This stage is not implemented. It is limited to errors returned by IdentityAccessDemo and errors raised on its Angular page; it does not replace error handling in the other services.
+
+- Keep `UsersCreateEndpoint` to route and metadata mapping. A separate HTTP class invokes the existing typed command handler and maps its result to the existing success envelope or Problem Details. Preserve `201`, the Gateway-followable `Location`, status codes, correlation data, and safe unexpected-error behavior.
+- Declare each demo error code as text in its owning feature, with `.Error.` in demo-owned error codes, such as `identity_demo.users.Error.email_already_exists`. Treat changes to current codes as API contract changes and check consumers before replacing them.
+- Store complete English and Thai error templates in the service-owned PostgreSQL database. Use numbered .NET placeholders such as `{0}` and `{1}` for values supplied at runtime; do not store those values as message text. Replace the demo's RESX error lookup with one backend resolver used by its error-producing paths.
+- Let Angular request messages by code through the Gateway, using a feature-level service for both API and page-originated errors. Angular does not connect to PostgreSQL. A server error may cause one lookup before Problem Details and a second lookup from Angular; measure that cost before adding caching.
+- Present resolved `IdentityAccessDemoPage` errors through one Angular alert service backed by SweetAlert2. The page passes an error code and allowed numbered values to the feature error service; that service resolves the text and asks the alert service to show it as plain text. Keep success feedback inline and do not add SweetAlert2 calls to individual page error callbacks. Use the core `sweetalert2` package directly, without an Angular wrapper.
+- Use a local-only command to review and publish versioned message edits with audit history, without redeploying. Validate placeholder syntax and allowed runtime values before publication. The unauthenticated demo gets no Admin editing endpoint or screen.
+- If message lookup or formatting fails, retain the original HTTP status and code and show a safe notice that the message was not found in the DB. Log the underlying cause without exposing exception text or personal data. Keep all demo resources loopback-only and use synthetic data.
+
+Before implementing this stage, reconcile plan 0004's RESX/database prohibition and the proposed IdentityAccess localization documents through a reviewed ADR. SweetAlert2's upstream license is MIT and permits free commercial use; its copyright and license notice must be retained. It remains a candidate until the exact version, package audit, bundle impact, accessibility/focus behavior, and alternatives pass the repository dependency-admission policy. Verify behavior at the existing HTTP test-host seam and through the Gateway with ephemeral PostgreSQL, plus Angular tests for code lookup, languages, numbered values, safe alert text, fallback, and focus behavior. Do not mark this stage complete or update `PROJECT_STATE.md` as implemented until those gates pass.
+
 ## Coverage of the seven decisions
 
 | Decision | IdentityAccessDemo implementation target | System-wide boundary |
 | --- | --- | --- |
 | 0007.01 | Truthful `UsersCreate` Location through Gateway | Existing Portfolio policy remains as implemented |
-| 0007.02 | Typed validation/conflict failures, safe unexpected-error handling, and import/page/job errors | Plan 0004 rollout to other services remains open |
+| 0007.02 | Typed validation/conflict failures, safe unexpected-error handling, import/page/job errors, and the proposed demo-only database error catalog | Plan 0004 rollout to other services remains open; catalog policy needs an ADR |
 | 0007.03 | Consistent `IdentityAccessDemo` and operation vocabulary in backend, UI, tests, and docs | System-wide naming inventory remains open |
 | 0007.04 | `UsersGetPage`, effective page/sort metadata, stable server-side ordering | Simulation >5,000-entry distributed gate and other pageable collections remain open |
 | 0007.05 | Feature-local Angular state and an evidence-backed SCSS foundation | Whole-app extraction and Tailwind removal remain open |

@@ -1,10 +1,12 @@
 # Code Review Decision Log
 
-Last reviewed: 2026-11-06. Status: Active decision index; each child record carries its own implementation and verification status.
+Last reviewed: 2026-11-16. Status: Active decision index; each child record carries its own implementation and verification status.
 
 An [IdentityAccess two-operation structure demonstration](0007-identityaccess-structure-demo.md) applies the relevant 0007 patterns in isolation. It does not close the system-wide child decisions or authorize applying them to existing services.
 
 The owner-approved [IdentityAccessDemo expansion and WMS Excel utility copy](0007/08-identityaccess-demo-complete-patterns.md) records the next scoped stages and their evidence gates. Its demo coverage does not close the system-wide child decisions.
+
+Plan 0007.08 also records the owner's proposed [IdentityAccessDemo database-backed error-message stage](0007/08-identityaccess-demo-complete-patterns.md#proposed-next-stage-database-backed-error-messages). Its [specification](../../specs/2026-11-16-identityaccessdemo-error-message-catalog.md) covers a route-only `UsersCreateEndpoint`, feature-owned text error codes, numbered message arguments, and a shared lookup service. Implementation waits for the plan 0004 policy conflict and ADR gate; the system-wide 0007.02 rollout remains open.
 
 ## Goal
 
